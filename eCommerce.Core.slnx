@@ -1,0 +1,8 @@
+<Solution>
+  <Project Path="docker-compose.dcproj">
+    <Build />
+  </Project>
+  <Project Path="eCommerce.Core/eCommerce.Core.csproj" />
+  <Project Path="eCommerce.Infa/eCommerce.Infa.csproj" />
+  <Project Path="eCommerce.Products.API/eCommerce.Products.API.csproj" />
+</Solution>

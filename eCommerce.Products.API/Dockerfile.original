@@ -1,0 +1,56 @@
+# ===============================
+# Stage 0: Base (runtime)
+# ===============================
+FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS base
+WORKDIR /app
+EXPOSE 8080
+EXPOSE 8081
+
+# ===============================
+# Stage 1: Build
+# ===============================
+FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
+ARG BUILD_CONFIGURATION=Release
+WORKDIR /src
+
+# Copy csproj files first (restore cache)
+COPY ["eCommerce.Products.API/eCommerce.Products.API.csproj", "eCommerce.Products.API/"]
+COPY ["eCommerce.Core/eCommerce.Core.csproj", "eCommerce.Core/"]
+COPY ["eCommerce.Infa/eCommerce.Infa.csproj", "eCommerce.Infa/"]
+
+# Restore API project (brings Core & Infra)
+RUN dotnet restore "eCommerce.Products.API/eCommerce.Products.API.csproj"
+
+# Copy remaining source
+COPY . .
+
+# Build API
+WORKDIR /src/eCommerce.Products.API
+RUN dotnet build "eCommerce.Products.API.csproj" -c $BUILD_CONFIGURATION -o /app/build
+
+# ===============================
+# Stage 2: Publish
+# ===============================
+FROM build AS publish
+ARG BUILD_CONFIGURATION=Release
+RUN dotnet publish "eCommerce.Products.API.csproj" \
+    -c $BUILD_CONFIGURATION \
+    -o /app/publish \
+    /p:UseAppHost=false
+
+# ===============================
+# Stage 3: Final
+# ===============================
+FROM base AS final
+WORKDIR /app
+COPY --from=publish /app/publish .
+
+# moved to compose file for better security
+ENV SQLSERVER_HOST=host.docker.internal
+ENV SQLSERVER_PORT=1433
+ENV SQLSERVER_DB=Products
+ENV SQLSERVER_USER=sa
+ENV SQLSERVER_PASSWORD=Test@123
+#
+
+ENTRYPOINT ["dotnet", "eCommerce.Products.API.dll"]

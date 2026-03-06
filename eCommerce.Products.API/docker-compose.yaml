@@ -1,0 +1,40 @@
+version: "3.8"
+
+networks:
+  ecommerce-network:
+    driver: bridge
+
+services:
+  sqlserver:
+    image: sreevallik/sqlserver:v1
+    container_name: sqlserver
+    ports:
+      - "1433:1433"
+    networks:
+      - ecommerce-network
+
+  users-microservice:
+    image: sreevallik/users:v1
+    container_name: users-api
+    depends_on:
+      - sqlserver
+    environment:
+      ConnectionStrings__DefaultConnection: "Server=sqlserver,1433;Database=users;User Id=sa;Password=Test@123;TrustServerCertificate=True;"
+      ASPNETCORE_URLS: "http://0.0.0.0:9090"
+    ports:
+      - "9090:9090"
+    networks:
+      - ecommerce-network
+
+  products-microservice:
+    image: sreevallik/products:v1
+    container_name: products-api
+    depends_on:
+      - sqlserver
+    environment:
+      ConnectionStrings__DefaultConnection: "Server=sqlserver,1433;Database=products;User Id=sa;Password=Test@123;TrustServerCertificate=True;"
+      ASPNETCORE_URLS: "http://0.0.0.0:8080"
+    ports:
+      - "8080:8080"
+    networks:
+      - ecommerce-network

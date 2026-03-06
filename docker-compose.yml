@@ -1,0 +1,94 @@
+version: "3.9"
+
+services:
+
+  sqlserver:
+    build:
+      context: ./eCommerce.Products.API/SqlDockerfile
+      dockerfile: Dockerfile
+    container_name: sqlserver
+    
+    ports:
+      - "1433:1433"    
+    networks:
+      - ecommerce-network
+
+  ecommerce.products.api:
+    build:
+      context: .
+      dockerfile: eCommerce.Products.API/Dockerfile
+    environment:
+      ASPNETCORE_HTTP_PORTS: "8080"
+      ASPNETCORE_HTTPS_PORTS: "8081"
+      ASPNETCORE_ENVIRONMENT: "Development"
+      SQLSERVER_HOST: "sqlserver"
+      SQLSERVER_PORT: "1433"
+      SQLSERVER_DB: "Products"
+      SQLSERVER_USER: "sa"
+      SQLSERVER_PASSWORD: "Test@123"
+    
+      # ASPNETCORE_HTTPS_PORTS: "8080"
+      # ASPNETCORE_HTTPS_PORT: "8081"   # 6001 important for redirect
+    ports:
+      
+      - "6001:8080"
+    depends_on:
+      - sqlserver
+    networks:
+      - ecommerce-network
+
+  ecommerce.users.api:
+    image: users-microservice:v1
+    environment:
+      ASPNETCORE_HTTP_PORTS: "8080"
+      ASPNETCORE_ENVIRONMENT: "Development"
+      SQLSERVER_HOST: "sqlserver"
+      SQLSERVER_PORT: "1433"
+      SQLSERVER_DB: "Users"
+      SQLSERVER_USER: "sa"
+      SQLSERVER_PASSWORD: "Test@123"
+    ports:
+      - "5000:8080"
+    depends_on:
+      - sqlserver
+    networks:
+      - ecommerce-network
+
+  ecommerce.orders.api:
+    image: orders-microservice:v11
+    environment:
+      ASPNETCORE_HTTP_PORTS: "8080"
+      ASPNETCORE_ENVIRONMENT: "Development"
+      SQLSERVER_HOST: "sqlserver"
+      SQLSERVER_PORT: "1433"
+      SQLSERVER_DB: "Orders"
+      SQLSERVER_USER: "sa"
+      SQLSERVER_PASSWORD: "Test@123"
+      UsersMicroserviceName: ecommerce.users.api
+      UsersMicroservicePort: "8080"
+      ProductsMicroserviceName: ecommerce.products.api
+      ProductsMicroservicePort: "8080"
+    ports:
+      - "7000:8080"
+    depends_on:
+      - sqlserver
+    networks:
+      - ecommerce-network
+
+  ecommerce.web:
+    image: ecommerce-angular:v12
+    container_name: ecommerce.web
+    ports:
+      - "4200:80"
+    depends_on:
+      - ecommerce.users.api
+      - ecommerce.products.api
+      - ecommerce.orders.api
+    networks:
+      - ecommerce-network
+
+networks:
+  ecommerce-network:
+    driver: bridge
+  
+  
